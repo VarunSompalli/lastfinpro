@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import Header from "./components/Header";
 import Hero from "./components/Hero";
-import Categories from "./components/Categories";
 import ResourceGrid from "./components/ResourceGrid";
 import AdminPanel from "./components/AdminPanel";
 import UserPanel from "./components/UserPanel";
@@ -9,6 +8,7 @@ import Feedback from "./components/Feedback";
 import Modal from "./components/Modal";
 import Footer from "./components/Footer";
 import Login from "./components/Login";
+import Signup from "./components/Signup"; // (if you added signup)
 import { resourcesData } from "./data/resources";
 import "./App.css";
 
@@ -21,12 +21,12 @@ export default function App() {
   const [role, setRole] = useState(null);
   const [user, setUser] = useState(null);
   const [activeSection, setActiveSection] = useState("home");
+  const [isSignup, setIsSignup] = useState(false);
 
   const handleLogin = (userData) => {
     setRole(userData.role);
     setUser(userData);
-    
-    // Auto-show appropriate panel based on role
+
     if (userData.role === "admin") {
       setShowAdmin(true);
       setShowUser(false);
@@ -61,22 +61,25 @@ export default function App() {
   };
 
   const addResource = (resource) => {
-    const newResource = { 
-      id: Date.now(), 
-      ...resource, 
+    const newResource = {
+      id: Date.now(),
+      ...resource,
       approved: true,
-      image: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=400&q=80"
+      fileUrl: resource.fileUrl || "",
+      image:
+        resource.previewImage ||
+        "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=400&q=80",
     };
     setResources([...resources, newResource]);
     alert("Resource added successfully!");
   };
 
   const sendRequest = (req) => {
-    const newRequest = { 
-      id: Date.now(), 
-      ...req, 
+    const newRequest = {
+      id: Date.now(),
+      ...req,
       status: "pending",
-      requestedBy: user?.username || "User"
+      requestedBy: user?.username || "User",
     };
     setRequests([...requests, newRequest]);
     alert("Request sent to Admin for review!");
@@ -89,7 +92,8 @@ export default function App() {
         ...req,
         id: Date.now(),
         approved: true,
-        image: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=400&q=80"
+        image:
+          "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=400&q=80",
       };
       setResources([...resources, newResource]);
       setRequests(requests.filter((r) => r.id !== id));
@@ -114,20 +118,21 @@ export default function App() {
     setActiveSection(showUser ? "home" : "user");
   };
 
-  const navigateToHome = () => {
-    setActiveSection("home");
-    setShowAdmin(false);
-    setShowUser(false);
-  };
-
-  // Show login if not authenticated
+  // LOGIN OR SIGNUP SCREEN
   if (!role) {
-    return <Login onLogin={handleLogin} />;
+    return isSignup ? (
+      <Signup onBack={() => setIsSignup(false)} />
+    ) : (
+      <Login
+        onLogin={handleLogin}
+        onSignup={() => setIsSignup(true)}
+      />
+    );
   }
 
   return (
     <div className="app">
-      <Header 
+      <Header
         role={role}
         user={user}
         activeSection={activeSection}
@@ -135,28 +140,34 @@ export default function App() {
         toggleAdmin={toggleAdmin}
         toggleUser={toggleUser}
       />
-      
-      <button
-        onClick={handleLogout}
-        className="logout-btn"
-      >
+
+      <button onClick={handleLogout} className="logout-btn">
         🚪 Logout ({user?.username})
       </button>
 
-      {/* Show home section or role-specific panel */}
+      {/* Home Page */}
       {activeSection === "home" && (
         <>
           <Hero onSearch={handleSearch} />
-          <Categories />
-          <ResourceGrid resources={resources} onSelect={setSelectedResource} />
+
+          {/* ❌ Categories Removed */}
+          {/* <Categories /> */}
+
+          <ResourceGrid
+            resources={resources}
+            onSelect={setSelectedResource}
+          />
+
           <Feedback />
         </>
       )}
 
+      {/* User Panel */}
       {role === "user" && activeSection === "user" && (
         <UserPanel sendRequest={sendRequest} user={user} />
       )}
-      
+
+      {/* Admin Panel */}
       {role === "admin" && activeSection === "admin" && (
         <AdminPanel
           addResource={addResource}
@@ -166,13 +177,14 @@ export default function App() {
         />
       )}
 
+      {/* Modal */}
       {selectedResource && (
-        <Modal 
-          resource={selectedResource} 
-          onClose={() => setSelectedResource(null)} 
+        <Modal
+          resource={selectedResource}
+          onClose={() => setSelectedResource(null)}
         />
       )}
-      
+
       <Footer />
     </div>
   );
